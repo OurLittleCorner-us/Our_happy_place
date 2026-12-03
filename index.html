@@ -10,46 +10,73 @@
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      min-height: 100vh;
       color: #624d50;
       background: #fff7f3;
       font-family: Georgia, serif;
     }
+    button, input, textarea { font: inherit; }
     .page {
       min-height: 100vh;
-      display: grid;
-      place-items: center;
-      padding: 24px;
+      padding: 28px 16px 70px;
       background:
-        radial-gradient(circle at 15% 15%, #f9dfe3 0 2px, transparent 3px),
-        radial-gradient(circle at 85% 80%, #f5d9ce 0 3px, transparent 4px),
+        radial-gradient(circle at 10% 12%, #f9dfe3 0 2px, transparent 3px),
+        radial-gradient(circle at 90% 75%, #f5d9ce 0 3px, transparent 4px),
         #fff7f3;
     }
     .card {
-      width: min(100%, 480px);
-      padding: 48px 28px;
+      width: min(100%, 520px);
+      margin: 8vh auto;
+      padding: 42px 26px;
       text-align: center;
-      background: rgba(255,255,255,.78);
+      background: rgba(255,255,255,.86);
       border: 1px solid #f0d9d8;
       border-radius: 28px;
       box-shadow: 0 18px 55px #b77d7d18;
     }
     .flower { font-size: 55px; animation: bloom 3s ease-in-out infinite; }
-    h1 { font-size: clamp(34px, 8vw, 48px); font-weight: normal; margin: 20px 0 12px; }
+    h1 { font-size: clamp(34px, 8vw, 48px); font-weight: normal; margin: 18px 0 12px; }
+    h2 { font-weight: normal; }
     p { line-height: 1.8; color: #967b7d; }
-    input {
-      width: 100%; padding: 15px; margin-top: 20px;
-      border: 1px solid #e8c9cb; border-radius: 14px;
-      background: #fffaf8; font-size: 16px; text-align: center;
+    .tiny { font-size: 11px; letter-spacing: 2px; }
+    input, textarea {
+      width: 100%;
+      padding: 14px;
+      border: 1px solid #e8c9cb;
+      border-radius: 14px;
+      background: #fffaf8;
+      color: #624d50;
+      margin: 10px 0;
     }
+    textarea { min-height: 90px; resize: vertical; }
     button {
-      margin-top: 15px; padding: 14px 28px; width: 100%;
-      border: 0; border-radius: 14px; background: #d99da9;
-      color: white; font-size: 16px; cursor: pointer;
+      padding: 13px 22px;
+      border: 0;
+      border-radius: 14px;
+      background: #d99da9;
+      color: white;
+      cursor: pointer;
     }
     button:hover { background: #c98695; }
+    button:disabled { opacity: .6; cursor: wait; }
+    .full { width: 100%; }
     #message { min-height: 25px; color: #ad6577; }
-    .tiny { font-size: 12px; letter-spacing: 2px; margin-top: 30px; }
+    .entry {
+      width: min(100%, 720px);
+      margin: 22px auto;
+      padding: 26px;
+      background: rgba(255,255,255,.9);
+      border: 1px solid #f0d9d8;
+      border-radius: 22px;
+      box-shadow: 0 12px 35px #b77d7d10;
+    }
+    .day { color: #c98695; letter-spacing: 2px; font-size: 12px; }
+    .entry-content { white-space: pre-wrap; line-height: 1.9; }
+    .reply-area { border-top: 1px solid #f2e1df; margin-top: 22px; padding-top: 14px; }
+    .reply-status { font-size: 13px; min-height: 20px; }
+    audio { width: 100%; margin: 12px 0; }
+    .hidden { display: none !important; }
+    .top { text-align: center; padding: 30px 10px 10px; }
+    .top h1 { font-size: clamp(32px, 7vw, 44px); }
     @keyframes bloom {
       0%,100% { transform: scale(.95) rotate(-5deg); }
       50% { transform: scale(1.08) rotate(5deg); }
@@ -58,16 +85,264 @@
 </head>
 <body>
   <main class="page">
-    <section class="card">
+
+    <section id="login" class="card">
       <div class="flower">🌷</div>
       <p class="tiny">A LITTLE PLACE MADE WITH LOVE</p>
       <h1>29 Days of You ♡</h1>
       <p>Twenty-nine little days, filled with words, memories and love.</p>
       <p>Somewhere special is waiting for you.</p>
-      <input type="password" placeholder="Enter your secret password" disabled>
-      <button disabled>Open our little world ♡</button>
-      <p id="message">Our little world is being prepared...</p>
+      <form id="loginForm">
+        <input id="password" type="password"
+          placeholder="Enter your secret password" required>
+        <button id="loginButton" class="full" type="submit">
+          Open our little world ♡
+        </button>
+      </form>
+      <p id="message" role="status"></p>
     </section>
+
+    <section id="diary" class="hidden">
+      <header class="top">
+        <div class="flower">🌸</div>
+        <p class="tiny">A LITTLE COLLECTION OF US</p>
+        <h1>29 Days of You ♡</h1>
+        <p>Take your time. This little place is yours.</p>
+        <button id="logoutButton">Lock our diary</button>
+      </header>
+      <div id="entries"></div>
+      <p id="emptyMessage" class="top"></p>
+    </section>
+
   </main>
+
+  <script src="config.js"></script>
+  <script>
+    const config = window.APP_CONFIG || {};
+    const supabaseUrl = (config.SUPABASE_URL || "").replace(/\/$/, "");
+    const supabaseKey = config.SUPABASE_KEY || "";
+
+    const loginSection = document.getElementById("login");
+    const diarySection = document.getElementById("diary");
+    const message = document.getElementById("message");
+    const entriesBox = document.getElementById("entries");
+    const emptyMessage = document.getElementById("emptyMessage");
+    const loginButton = document.getElementById("loginButton");
+
+    let readerToken = sessionStorage.getItem("journal_reader_token");
+
+    async function callFunction(name, body) {
+      if (!supabaseUrl || !supabaseKey) {
+        throw new Error("Website configuration is missing.");
+      }
+
+      const response = await fetch(
+        `${supabaseUrl}/functions/v1/${name}`,
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": supabaseKey
+          },
+          body: JSON.stringify(body)
+        }
+      );
+
+      const data = await response.json().catch(() => ({}));
+
+      if (!response.ok) {
+        throw new Error(data.error || "Something went wrong. Please try again.");
+      }
+
+      return data;
+    }
+
+    function showDiary() {
+      loginSection.classList.add("hidden");
+      diarySection.classList.remove("hidden");
+    }
+
+    function showLogin() {
+      diarySection.classList.add("hidden");
+      loginSection.classList.remove("hidden");
+    }
+
+    function safeText(value) {
+      return String(value ?? "");
+    }
+
+    async function loadEntries() {
+      entriesBox.replaceChildren();
+      emptyMessage.textContent = "Loading your little memories...";
+
+      const data = await callFunction("journal-data", {
+        token: readerToken
+      });
+
+      const entries = Array.isArray(data.entries) ? data.entries : [];
+
+      emptyMessage.textContent = entries.length
+        ? ""
+        : "Your first little memory will appear here soon ♡";
+
+      for (const entry of entries) {
+        const article = document.createElement("article");
+        article.className = "entry";
+
+        const day = document.createElement("div");
+        day.className = "day";
+        day.textContent = `DAY ${entry.day_number}`;
+
+        const heading = document.createElement("h2");
+        heading.textContent = safeText(entry.heading);
+
+        const prompt = document.createElement("p");
+        prompt.textContent = safeText(entry.prompt);
+
+        const content = document.createElement("div");
+        content.className = "entry-content";
+        content.textContent = safeText(entry.content);
+
+        article.append(day, heading);
+
+        if (entry.prompt) article.append(prompt);
+        article.append(content);
+
+        if (entry.audio_path) {
+          const audioButton = document.createElement("button");
+          audioButton.textContent = "Listen to this little note ♡";
+
+          const audio = document.createElement("audio");
+          audio.controls = true;
+          audio.classList.add("hidden");
+
+          audioButton.addEventListener("click", async () => {
+            audioButton.disabled = true;
+            audioButton.textContent = "Loading audio...";
+
+            try {
+              const audioData = await callFunction("get-audio-url", {
+                token: readerToken,
+                entry_id: entry.id
+              });
+
+              const audioUrl =
+                audioData.url ||
+                audioData.signed_url ||
+                audioData.signedUrl;
+
+              if (!audioUrl) {
+                throw new Error("Audio link was not returned.");
+              }
+
+              audio.src = audioUrl;
+              audio.classList.remove("hidden");
+              audioButton.textContent = "Your audio note ♡";
+            } catch (error) {
+              audioButton.textContent = error.message;
+            } finally {
+              audioButton.disabled = false;
+            }
+          });
+
+          article.append(audioButton, audio);
+        }
+
+        const replyArea = document.createElement("div");
+        replyArea.className = "reply-area";
+
+        const replyTitle = document.createElement("p");
+        replyTitle.textContent = "Leave a little reply ♡";
+
+        const replyForm = document.createElement("form");
+        const replyInput = document.createElement("textarea");
+        replyInput.placeholder = "Write something here...";
+        replyInput.maxLength = 2000;
+        replyInput.required = true;
+
+        const sendButton = document.createElement("button");
+        sendButton.type = "submit";
+        sendButton.textContent = "Send my reply";
+
+        const replyStatus = document.createElement("p");
+        replyStatus.className = "reply-status";
+
+        replyForm.append(replyInput, sendButton);
+        replyArea.append(replyTitle, replyForm, replyStatus);
+        article.append(replyArea);
+        entriesBox.append(article);
+
+        replyForm.addEventListener("submit", async (event) => {
+          event.preventDefault();
+          sendButton.disabled = true;
+          replyStatus.textContent = "Sending your reply...";
+
+          try {
+            await callFunction("send-reply", {
+              token: readerToken,
+              entry_id: entry.id,
+              message: replyInput.value.trim()
+            });
+
+            replyInput.value = "";
+            replyStatus.textContent = "Your reply has been saved ♡";
+          } catch (error) {
+            replyStatus.textContent = error.message;
+          } finally {
+            sendButton.disabled = false;
+          }
+        });
+      }
+    }
+
+    document.getElementById("loginForm").addEventListener("submit", async (event) => {
+      event.preventDefault();
+      loginButton.disabled = true;
+      message.textContent = "Opening your little world...";
+
+      try {
+        const password = document.getElementById("password").value;
+
+        const data = await callFunction("unlock-journal", { password });
+
+        if (!data.success || !data.token) {
+          throw new Error("Could not unlock the diary.");
+        }
+
+        readerToken = data.token;
+        sessionStorage.setItem("journal_reader_token", readerToken);
+
+        await loadEntries();
+        showDiary();
+      } catch (error) {
+        message.textContent = error.message;
+      } finally {
+        loginButton.disabled = false;
+      }
+    });
+
+    document.getElementById("logoutButton").addEventListener("click", () => {
+      sessionStorage.removeItem("journal_reader_token");
+      readerToken = null;
+      entriesBox.replaceChildren();
+      document.getElementById("password").value = "";
+      message.textContent = "";
+      showLogin();
+    });
+
+    async function restoreSession() {
+      if (!readerToken) return;
+
+      try {
+        await loadEntries();
+        showDiary();
+      } catch {
+        sessionStorage.removeItem("journal_reader_token");
+        readerToken = null;
+      }
+    }
+
+    restoreSession();
+  </script>
 </body>
 </html>
