@@ -1,0 +1,73 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#fff4f3">
+  <title>29 Days of You ♡</title>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      color: #624d50;
+      background: #fff7f3;
+      font-family: Georgia, serif;
+    }
+    .page {
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      padding: 24px;
+      background:
+        radial-gradient(circle at 15% 15%, #f9dfe3 0 2px, transparent 3px),
+        radial-gradient(circle at 85% 80%, #f5d9ce 0 3px, transparent 4px),
+        #fff7f3;
+    }
+    .card {
+      width: min(100%, 480px);
+      padding: 48px 28px;
+      text-align: center;
+      background: rgba(255,255,255,.78);
+      border: 1px solid #f0d9d8;
+      border-radius: 28px;
+      box-shadow: 0 18px 55px #b77d7d18;
+    }
+    .flower { font-size: 55px; animation: bloom 3s ease-in-out infinite; }
+    h1 { font-size: clamp(34px, 8vw, 48px); font-weight: normal; margin: 20px 0 12px; }
+    p { line-height: 1.8; color: #967b7d; }
+    input {
+      width: 100%; padding: 15px; margin-top: 20px;
+      border: 1px solid #e8c9cb; border-radius: 14px;
+      background: #fffaf8; font-size: 16px; text-align: center;
+    }
+    button {
+      margin-top: 15px; padding: 14px 28px; width: 100%;
+      border: 0; border-radius: 14px; background: #d99da9;
+      color: white; font-size: 16px; cursor: pointer;
+    }
+    button:hover { background: #c98695; }
+    #message { min-height: 25px; color: #ad6577; }
+    .tiny { font-size: 12px; letter-spacing: 2px; margin-top: 30px; }
+    @keyframes bloom {
+      0%,100% { transform: scale(.95) rotate(-5deg); }
+      50% { transform: scale(1.08) rotate(5deg); }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card">
+      <div class="flower">🌷</div>
+      <p class="tiny">A LITTLE PLACE MADE WITH LOVE</p>
+      <h1>29 Days of You ♡</h1>
+      <p>Twenty-nine little days, filled with words, memories and love.</p>
+      <p>Somewhere special is waiting for you.</p>
+      <input type="password" placeholder="Enter your secret password" disabled>
+      <button disabled>Open our little world ♡</button>
+      <p id="message">Our little world is being prepared...</p>
+    </section>
+  </main>
+</body>
+</html>
